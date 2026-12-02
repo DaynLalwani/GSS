@@ -1,13 +1,17 @@
 <MainWidget>:
-    oreientation :'vertical'
-
-
+    orientation :'vertical'
 
     BoxLayout:
-        height : "50dp"
-        size_hint : 1,1
+        size_hint_y: None
+        height : '48dp'
+        spacing : 10
+        size_hint_x : 1
         TextInput:
-            id : Sbar
-            hint_text : "Search Movies and Tv Shows"
-            multiline :False
-            size_hint : 1,1
+            id: Sbar
+            hint_text : 'Search Movies and Tv Shows'
+            multiline : False
+        Button :
+            text : 'Settings'
+            size_hint_x : None
+            width : '80dp'
+    Widget:
