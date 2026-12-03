@@ -1,24 +1,89 @@
+#:import Gradient kivy_gradient.Gradient
+#:import get_color_from_hex kivy.utils.get_color_from_hex
+
 <MainWidget>:
     orientation :'horizontal'
-    BoxLayout:
-        orientation : 'vertical'
-        size_hint_x : None
-        width : '125dp'
-        canvas.before:
-            Color:
-                rgba : 0.1 , 0.1 ,0.1 ,1
-            Rectangle:
-                pos : self.pos
-                size : self.size
 
-    BoxLayout:
+    canvas.before:
+        Rectangle:
+            pos : self.pos
+            size : self.size
+            texture : Gradient.vertical(get_color_from_hex("000000"),get_color_from_hex("1a173e"))
+
+    
+
+    #Main Aera
+
+    FloatLayout:
         orientation : 'vertical'
+        
+        ScrollView:
+            do_scroll_x: False
+            do_scroll_y: True 
+            size_hint : 1,1
+            pos_hint : {'x': 0, 'y': 0}
+            BoxLayout:
+                orientation : 'vertical'
+                size_hint_y : None
+                height : self.minimum_height
+                FloatLayout:
+                    height : dp(280)
+                    size_hint_y : None
+                    AsyncImage:
+                        id : bannerImg
+                        fit_mode: 'cover'
+                        pos_hint :{'x' : 0 , 'y' :0}
+                        source : 'https://image.tmdb.org/t/p/w1280/vqNSvCFknXObgqn7nOFrJVEeGht.jpg'
+                    BoxLayout:
+                        orientation:'vertical'
+                        size_hint : 0.65, None
+                        height : self.minimum_height
+                        padding : dp(125) , 0,0,dp(-100)
+                        pos_hint : {'x' : 0.03, 'y' : 0.5}
+                        spacing: dp(60)
+                        AsyncImage :
+                            id : banner_title
+                            source : 'https://image.tmdb.org/t/p/w1280/vMIJP6pOvzh6vZQ8SNSM4q4LlVA.png'
+                            height : self.texture_size[1]
+                            size_hint_y : None
+                            # halign : 'left'
+                            height : '50dp'
+                        Button:
+                            text : "Watch"
+                            font_size : '20sp'
+                            size_hint : None , None
+                            
+                            size : dp(110) , dp(40)
+                            background_color : 0,0,0,0
+                            color : 1,1,1,1
+                            canvas.before:
+                                Color:
+                                    rgba : 0.48046875, 0.35546875, 0.95703125 , 1
+                                RoundedRectangle:
+                                    pos : self.pos
+                                    size : self.size
+                                    radius : [self.height / 2.0]
+
+                #Main Content
+                BoxLayout:
+                    orientation : 'vertical'
+                    padding: dp(125) ,0,0, dp(-60) 
+                    Label:
+                        pos_hint : {'x' : 0 , 'y' :0 }
+                        halign : 'left'
+                        size_hint_x : 1
+                        font_size : '24sp'
+                        width : self.texture_size[0]
+                        valign : 'middle'
+                        text_size: self.size
+                        text:'\n Continue Watching'
+
         BoxLayout:
             size_hint_y: None
             height : '48dp'
             spacing : 10
             size_hint_x : 0.3
-            pos_hint : {'center_x' : 0.5 , 'center_y' : 0.5}
+            pos_hint : {'center_x' : 0.5 , 'top' : 0.95}
             TextInput:
                 id: sbar
                 hint_text : 'Search Movies and Tv Shows ...'
@@ -38,28 +103,17 @@
                     RoundedRectangle:
                         size : self.size
                         pos : self.pos
-                        radius : 20,
-        FloatLayout:
-            height : dp(280)
-            size_hint_y : None
-            AsyncImage:
-                id : bannerImg
-                fit_mode: 'cover'
-                pos_hint :{'x' : 0 , 'y' :0}
-                source : 'https://image.tmdb.org/t/p/w1280/vqNSvCFknXObgqn7nOFrJVEeGht.jpg'
-            BoxLayout:
-                orientation:'vertical'
-                size_hint : 0.65, None
-                height : self.minimum_height
-                pos_hint : {'x' : 0.03, 'y' : 0.5}
-                
-                AsyncImage :
-                    id : banner_title
-                    source : 'https://image.tmdb.org/t/p/w1280/vMIJP6pOvzh6vZQ8SNSM4q4LlVA.png'
-                    height : self.texture_size[1]
-                    size_hint_y : None
-                    halign : 'left'
-                    height : '50dp'
-            
+                        radius : 20,    
         Widget:
             
+        FloatLayout:
+            #orientation : 'vertical'
+            size_hint_x : None
+            width : '125dp'
+            pos_hint : {'x': 0 , 'y' :0}
+            canvas.before:
+                Color:
+                    rgba : 0.1 , 0.1 ,0.1 ,0.3
+                Rectangle:
+                    pos : self.pos
+                    size : self.size
