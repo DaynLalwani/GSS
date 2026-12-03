@@ -67,7 +67,10 @@
                 #Main Content
                 BoxLayout:
                     orientation : 'vertical'
-                    padding: dp(125) ,0,0, dp(-60) 
+                    size_hint_y : None
+                    height : self.minimum_height
+                    padding: dp(125) ,dp(20) , 0 , dp(20)
+                    spacing : dp(10)
                     Label:
                         pos_hint : {'x' : 0 , 'y' :0 }
                         halign : 'left'
@@ -76,7 +79,45 @@
                         width : self.texture_size[0]
                         valign : 'middle'
                         text_size: self.size
-                        text:'\n Continue Watching'
+                        text :'Discover Movies'
+                    ScrollView:
+                        do_scroll_x : True
+                        do_scroll_y : False
+                        size_hint : 1,None
+                        pos_hint : {'x' : 0, 'y' :0}
+                        height : dp(200)
+                        BoxLayout:
+                            id : Movies_discover
+                            orientation : 'horizontal'
+                            size_hint_x : None
+                            width : self.minimum_width
+                            spacing : dp(15)
+                            #Discover Item #1
+                        
+
+                    #Discover TV Shows
+                    Label:
+                        text : "Discover TV Shows"
+                        halign : 'left'
+                        size_hint_x : 1
+                        font_size : '24sp'
+                        width : self.texture_size[0]
+                        valign: 'middle'
+                        text_size : self.size
+                        pos_hint : {'x':0 , 'y':0}
+                    ScrollView:
+                        do_scroll_x : True
+                        do_scroll_y : False
+                        size_hint :1,None
+                        pos_hint : {'x': 0,'y':0}
+                        height : dp(200)
+                        BoxLayout:
+                            id : tv_discover
+                            orientation : 'horizontal'
+                            size_hint_x : None
+                            width : self.minimum_width
+                            spacing : dp(15)
+
 
         BoxLayout:
             size_hint_y: None
