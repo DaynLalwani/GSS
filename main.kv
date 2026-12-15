@@ -1,7 +1,7 @@
 #:import Gradient kivy_gradient.Gradient
 #:import get_color_from_hex kivy.utils.get_color_from_hex
 
-<MainWidget>:
+<MainScreen>:
     orientation :'horizontal'
 
     canvas.before:
@@ -158,3 +158,56 @@
                 Rectangle:
                     pos : self.pos
                     size : self.size
+
+
+
+
+#:import Gradient kivy_gradient.Gradient
+#:import get_color_from_hex kivy.utils.get_color_from_hex
+
+<SearchResult>:
+    orientation :'vertical'
+
+    canvas.before:
+        Rectangle:
+            pos : self.pos
+            size : self.size
+            texture : Gradient.vertical(get_color_from_hex("000000"),get_color_from_hex("1a173e"))
+    Label:
+        text : "TV Show Results"
+    ScrollView:
+        do_scroll_x : False
+        do_scroll_y : True
+        BoxLayout:
+            orientation : 'vertical'
+
+            #Movie Results
+
+            Label:
+                text : "Loading Search Results"
+
+            
+            Label:
+                text : "Movie Results"
+            
+            #Horiz Carousel
+
+            ScrollView:
+                do_scroll_x : True
+                do_scroll_y : False
+                BoxLayout:
+                    id : Movie_results
+                
+
+
+        
+<Streams>
+    orientation : 'vertical'
+    FloatLayout :
+        AsyncImage:
+            id : Banner_Img
+            source : ""
+            size_hint : 1 , 1
+            pos_hint : {'center_x' : 0.5 , 'center_y' : 0.5}
+            
+            
