@@ -202,12 +202,73 @@
 
         
 <Streams>
-    orientation : 'vertical'
+    orientation : 'float'
+
     FloatLayout :
+        #BG
+        canvas.before:
+            Color:
+                rgba : 0,0,0,0.4
+            Rectangle:
+                pos : self.pos
+                size : self.size
         AsyncImage:
             id : Banner_Img
-            source : ""
+            source : "https://image.tmdb.org/t/p/w1280/vMIJP6pOvzh6vZQ8SNSM4q4LlVA.png"
             size_hint : 1 , 1
             pos_hint : {'center_x' : 0.5 , 'center_y' : 0.5}
+            fit_mode : 'contain'
+        
+        
+        
+        BoxLayout:
+            orientation : 'vertical'
+            size_hint : 0.4,0.8
+            pos_hint : {'top' : 0.95 , 'right' : 0.95}
+            padding : dp(20)
+            spacing : dp(20)
+
+            canvas.before:
+                Color:
+                    rgba : 0.05 , 0.05 , 0.05 , 0.8
+                RoundedRectangle:
+                    pos : self.pos
+                    size : self.size
+                    radius: [dp(25)]
             
+            BoxLayout:
+                size_hint_y : None
+                height : dp(45)
+                spacing : dp(15)
+
+                Label:
+                    text : '<'
+                    size_hint_x : None 
+                    width : dp(25)
+                    font_size : '25sp'
+                    color : 1,1,1,1
+                
+                Label:
+                    text : 'Resident Evil'
+                    font_size : '25sp'
+                    bold : True
+                    color : 1,1,1,1
+                    halign : 'left'
+                    valign : 'middle'
+                    text_size : self.size
             
+            ScrollView:
+                do_scroll_x : False
+                do_scroll_y : True
+                BoxLayout:
+                    orientation : 'vertical'
+                    size_hint_y : None
+                    height : self.minimum_height
+                    spacing : dp(10)
+                    BoxLayout:
+                        id : SL
+                        orientation : 'vertical'
+                        size_hint_y : None
+                        height : self.minimum_height
+                        padding : dp(15)
+                        spacing : dp(10)
