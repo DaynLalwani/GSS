@@ -104,7 +104,6 @@ def search_tv(query :str , ApiKey : str = None, Data_json_path : str = None):
     response = requests.get(url2,headers=headers)
 
     TV_Shows = response.json()["results"]
-
     return (TV_Shows) if response.status_code == 200 else {'Error' : response.status_code}
 
 def get_streams(tmdb_id,ApiKey :str = None,Data_json_path : str = None):
@@ -127,3 +126,44 @@ def get_streams(tmdb_id,ApiKey :str = None,Data_json_path : str = None):
 
     streams = requests.get(torrentio_url , headers=Headers).json()['streams']
     return streams
+
+def get_eps(tmdb_id ,ApiKey : str = None , Data_json_path : str = None):
+    if not ApiKey and not Data_json_path:
+        return {"Error" : 1}
+    if not ApiKey and Data_json_path:
+        with open(Data_json_path) as file:
+            data = json.load(file)
+        ApiKey = data["TMDB_AUTH"]
+
+    url = "https://api.themoviedb.org/3/tv/"+str(tmdb_id)
+
+    headers = {
+        "accept" : "application/json",
+        "Authorization" : "Bearer "+ApiKey
+    }
+
+    response = requests.get(url,headers=headers).json()
+    sns = (response["seasons"])
+    seasons = []
+    for x in sns:
+        seasons.append([x["season_number"],x["id"] , x["name"] ])
+
+    episodes = {}
+    for i in seasons:
+        url2 = "https://api.themoviedb.org/3/tv/"+str(tmdb_id)+"/season/"+str(i[0])
+        headers = {
+            "accept" : "application/json",
+            "Authorization" : "Bearer "+ApiKey
+        }
+        res = requests.get(url2, headers=headers).json()
+        if res["episodes"] != []:
+            episodes[i[0]] = []
+            
+            for x in res["episodes"]:
+                episodes[i[0]].append({"Number" : x["episode_number"] , "desc" : x["overview"] , "Title" : x["name"] , "Season_Name" : i[2] , "Thumbnail" : x["still_path"]})
+
+        
+    return episodes
+    
+
+        

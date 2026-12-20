@@ -173,8 +173,8 @@
             pos : self.pos
             size : self.size
             texture : Gradient.vertical(get_color_from_hex("000000"),get_color_from_hex("1a173e"))
-    Label:
-        text : "TV Show Results"
+    
+    
     ScrollView:
         do_scroll_x : False
         do_scroll_y : True
@@ -182,10 +182,6 @@
             orientation : 'vertical'
 
             #Movie Results
-
-            Label:
-                text : "Loading Search Results"
-
             
             Label:
                 text : "Movie Results"
@@ -197,7 +193,15 @@
                 do_scroll_y : False
                 BoxLayout:
                     id : Movie_results
-                
+            
+            Label:
+                text : "TV Shows"
+            
+            ScrollView:
+                do_scroll_x : True
+                do_scroll_y : False
+                BoxLayout:
+                    id : TVRes
 
 
         
@@ -267,6 +271,110 @@
                     spacing : dp(10)
                     BoxLayout:
                         id : SL
+                        orientation : 'vertical'
+                        size_hint_y : None
+                        height : self.minimum_height
+                        padding : dp(15)
+                        spacing : dp(10)
+
+
+<Episodes>
+    orientation : 'float'
+
+    FloatLayout :
+        #BG
+        canvas.before:
+            Color:
+                rgba : 0,0,0,0.4
+            Rectangle:
+                pos : self.pos
+                size : self.size
+        AsyncImage:
+            id : Banner_Img
+            source : "https://image.tmdb.org/t/p/w1280/vMIJP6pOvzh6vZQ8SNSM4q4LlVA.png"
+            size_hint : 1 , 1
+            pos_hint : {'center_x' : 0.5 , 'center_y' : 0.5}
+            fit_mode : 'contain'
+        
+        
+        
+        BoxLayout:
+            orientation : 'vertical'
+            size_hint : 0.4,0.8
+            pos_hint : {'top' : 0.95 , 'right' : 0.95}
+            padding : dp(20)
+            spacing : dp(20)
+
+            canvas.before:
+                Color:
+                    rgba : 0.05 , 0.05 , 0.05 , 0.8
+                RoundedRectangle:
+                    pos : self.pos
+                    size : self.size
+                    radius: [dp(25)]
+            
+            BoxLayout:
+                size_hint_y : None
+                height : dp(45)
+                spacing : dp(15)
+
+                Button:
+                    text : '<-'
+                    size_hint_x : None 
+                    width : dp(25)
+                    font_size : '25sp'
+                    background_color : 1,1,1,0
+                
+                BoxLayout:
+                    size_hint : 1 , None
+                    width : self.minimum_width
+                    height : self.minimum_height
+                    canvas.before:
+                        Color:
+                            rgba : 0.8,0.8,0.8,0.8
+                        RoundedRectangle:
+                            pos : self.pos
+                            size : self.size
+                            radius : [dp(20)]
+                    
+                    Button:
+                        text: "<"
+                        size_hint : None , None
+                        size : dp(50) , dp(50)
+                        id : lseason
+                        font_size : '25sp'
+                        bold : True
+                        background_color : 0,0,0,0
+                    
+                    Label:
+                        id : sno
+                        text : 'Season 1'
+                        font_size : '25sp'
+                        bold : True
+                        color : 1,1,1,1
+                        halign : 'left'
+                        valign : 'middle'
+                        text_size : self.size
+
+                    Button:
+                        text : '>'
+                        size_hint : None , None
+                        size : dp(50) , dp(50)
+                        font_size : '30sp'
+                        id : Rseason
+                        bold : True
+                        background_color : 0,0,0,0
+                
+            ScrollView:
+                do_scroll_x : False
+                do_scroll_y : True
+                BoxLayout:
+                    orientation : 'vertical'
+                    size_hint_y : None
+                    height : self.minimum_height
+                    spacing : dp(10)
+                    BoxLayout:
+                        id : EL
                         orientation : 'vertical'
                         size_hint_y : None
                         height : self.minimum_height

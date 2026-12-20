@@ -77,10 +77,10 @@ class MainScreen(Screen):
             dis_card.add_widget(title_lbl)
             self.ids.Movies_discover.add_widget(dis_card)
     def set_tv_discover(self,dt):
-        def movie_open(movie:str,tmdb_id): 
-                            global Current_Streams
-                            Current_Streams = Apis.get_streams(tmdb_id,Data_json_path="Data.json")   
-                            self.manager.current = 'streams'
+        def show_open(movie:str,tmdb_id): 
+            global epargs
+            epargs = Apis.get_eps(tmdb_id,Data_json_path="Data.json")  
+            self.manager.current = 'episodes'
         for i in cached_tvee_rec:
             title = i["name"]
             thumbnail = i["poster_path"]
@@ -103,7 +103,7 @@ class MainScreen(Screen):
                 halign = "center",
                 valign = "middle"
             )
-            card.bind(on_release = lambda x , t = title , id = i["id"] : movie_open(t,id))
+            card.bind(on_release = lambda x , t = title , id = i["id"] : show_open(t,id))
             title_lbl.bind(size = title_lbl.setter('text_size'))
             card.add_widget(poster_img)
             card.add_widget(title_lbl)
@@ -127,11 +127,23 @@ class SearchResult(Screen):
             global Current_Streams
             Current_Streams = Apis.get_streams(tmdb_id,Data_json_path="Data.json")   
             self.manager.current = 'streams'
+
+        def show_open(tmdb_id):
+            global epargs
+            epargs = Apis.get_eps(tmdb_id , Data_json_path="Data.json") 
+
+            print(epargs)
+            self.manager.current = "episodes"
+    
         global transition_info_search
         # self.ids.bk_to_home.bind(on_press=self.bth)
         search_results = Apis.search_movies(transition_info_search[1],Data_json_path="Data.json")
         search_results_tv = Apis.search_tv(transition_info_search[1],Data_json_path="Data.json")
         transition_info_search = [False]
+
+        self.ids.Movie_results.clear_widgets()
+        self.ids.TVRes.clear_widgets()
+
         for i in search_results:
             title = i["title"]
             thumbnail = i["poster_path"]
@@ -165,6 +177,40 @@ class SearchResult(Screen):
             movie_card.add_widget(poster_image)
             movie_card.add_widget(title_label)
             self.ids.Movie_results.add_widget(movie_card)
+
+        for x in search_results_tv:
+            title = x["original_name"]
+            thumbnail = x["poster_path"]
+
+            show_card = CBoxLayout(
+                orientation = "vertical",
+                size_hint_x = None,
+                width = dp(120),
+                size_hint_y = None,
+                height = dp(200)  
+            )
+            show_card.bind(on_release = lambda x , t=title ,id = x["id"] :show_open(id))
+            if thumbnail:
+                src2 = "https://image.tmdb.org/t/p/w154" + thumbnail
+            else:
+                src2 = ""
+
+            poster_img  = AsyncImage(
+                source = src2,
+                size_hint_y = 0.8,
+                fit_mode = 'cover'
+            )
+            title_lbl = Label(
+                text = title,
+                size_hint_y = 0.2,
+                font_size = "18sp",
+                halign = "center",
+                valign = "middle"
+            )
+            title_lbl.bind(size = title_lbl.setter('text_size'))
+            show_card.add_widget(poster_img)
+            show_card.add_widget(title_lbl)
+            self.ids.TVRes.add_widget(show_card)
 
         return super().on_enter(*args)
 
@@ -233,12 +279,85 @@ class Streams(Screen):
 
         return super().on_enter(*args)
 
+class Episodes(Screen):
+    def __init__(self, **kw):
+        super().__init__(**kw)
+    def on_enter(self, *args):
+        def change_season(maxseason,seasons_list,L):
+            self.ids.EL.clear_widgets()
+            if L:
+                self.cs  = (self.cs-1) if self.cs > self.min_season else self.maxseason
+                self.ids.sno.text = self.seasons_list[self.cs]
+            else:
+                self.cs = (self.cs+1) if self.cs < self.maxseason else self.min_season
+                self.ids.sno.text = self.seasons_list[self.cs]
+            for y in epargs[self.season_keys[self.cs]]:
+                print(y)
+                Epcard = CBoxLayout(
+                    size_hint = (1,None),
+                    spacing = dp(10),
+                    padding = dp(5)
+                )
+
+                Cardimg = AsyncImage(
+                    source = "https://image.imdb.org/t/p/w154"+y["Thumbnail"] if y["Thumbnail"] else "",
+                    size_hint = (None,None),
+                    size = (dp(64) , dp(64))
+                )
+                Card_text = Label(
+                    text = y["Title"]
+                )
+                Epcard.add_widget(Cardimg)
+                Epcard.add_widget(Card_text)
+
+                self.ids.EL.add_widget(Epcard)
+
+
+        global epargs
+        self.seasons_list = []
+        
+        self.min_season = min(epargs.keys())
+        self.season_keys = list(epargs.keys())
+
+        self.cs = min(self.season_keys)
+
+        for x in epargs:
+            self.seasons_list.append(epargs[x][0]["Season_Name"])
+
+        self.maxseason = len(self.seasons_list) -1 
+        self.ids.sno.text = self.seasons_list[self.season_keys[self.cs]]
+
+        self.ids.lseason.bind(on_press = lambda x  :change_season(self.maxseason,self.seasons_list ,True))
+        self.ids.Rseason.bind(on_press = lambda x : change_season( self.maxseason , self.seasons_list , False))
+
+        for y in epargs[self.season_keys[self.cs]]:
+            Epcard = CBoxLayout(
+                size_hint = (1,None),
+                spacing = dp(10),
+                padding = dp(5)
+            )
+            print(y)
+            Cardimg = AsyncImage(
+                source = "https://image.imdb.org/t/p/w154" +y["Thumbnail"] if y["Thumbnail"] else "",
+                size_hint = (None,None),
+                size = (dp(64) , dp(64))
+            )
+            Card_text = Label(
+                text = y["Title"]
+            )
+            Epcard.add_widget(Cardimg)
+            Epcard.add_widget(Card_text)
+
+            self.ids.EL.add_widget(Epcard)
+
+        return super().on_enter(*args)
 class MainApp(App):
     def build(self):
         sm = ScreenManager(transition=NoTransition())
         sm.add_widget(MainScreen(name="home"))
         sm.add_widget(SearchResult(name = "SearchResult"))
         sm.add_widget(Streams(name = "streams"))
+        sm.add_widget(Episodes(name = "episodes"))
         return sm
 
 if __name__ == '__main__':
