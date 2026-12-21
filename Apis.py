@@ -125,6 +125,7 @@ def get_streams(tmdb_id,ApiKey :str = None,Data_json_path : str = None):
     torrentio_url= f"https://torrentio.strem.fun/stream/movie/{imdb_id}.json"
 
     streams = requests.get(torrentio_url , headers=Headers).json()['streams']
+    print(streams)
     return streams
 
 def get_eps(tmdb_id ,ApiKey : str = None , Data_json_path : str = None):

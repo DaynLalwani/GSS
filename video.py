@@ -18,6 +18,27 @@ ip -> the key
 
 extracction , find all the : and deal wid it from there
 
+
+GET .TORRENT From IPs
+
+COntact via TCP , Bittorrent handshake , BEP10 and BEP9 handshakes
+
+BIttorrent handshake
+
+0 -> b"19" 
+1...19 -> b"BitTorrent protocol"
+20...27 -> b"0000000" 8x0 s , nothing here ig
+28...47 _>infohash
+48...67(:/) ->peerid
+
+
+QUERY 2 : EP10
+
+0..4 _> length of packet
+4..5 -> 0x14 for protocol i think
+5...6 -> 0x00 anagin for handshake i thkn
+the rest is a bencoded dict with certain params
+
 ==================================================='''
 
 import asyncio
@@ -25,22 +46,25 @@ import socket
 import os
 import struct
 
-avail_node_find_url = ["router.bittorrent.com:6881" , "dht.transissionbt.com:6881" , "router.utorrent.com:6881"]
+avail_node_find_url = ["router.bittorrent.com" , "dht.transmissionbt.com" , "router.utorrent.com"]
 selected_node_find_url = "router.bittorrent.com"
 selected_node_find_port = "6881"
 nodeid = os.urandom(20) 
-infohash_placeholder = bytes.fromhex("9df652ef1eaa93fe2fb8b58d40b351cd346e3525") #Jon wick i think
+infohash_placeholder = bytes.fromhex("b947c37d9e20207195125a32009949010edea3b0") #Spooderman ihink
 placehodler_query = b"d1:ad2:id20:"+nodeid+b"9:info_hash20:"+infohash_placeholder+b"e1:q9:get_peers1:t2:t11:y1:qe"
 
+to_search_for_vals = [("router.bittorrent.com","6881")]
 
-def get_peers():
+
+def get_values_or_something(peer_ipport,ip,port):
     with socket.socket(socket.AF_INET , socket.SOCK_DGRAM) as sock:
-        sock.settimeout(10)
-
+        sock.settimeout(1)
+        tr = []
+        cl = []
         try:
-            sock.sendto(placehodler_query , (selected_node_find_url , int(selected_node_find_port)))
+            sock.sendto(placehodler_query , (ip , int(port)))
             data , serveraddr = sock.recvfrom(4096)
-            print(f"Resp from {serveraddr} : {data} , {chr(data[2])} \n")
+            #print(f"Resp from {serveraddr} : {data} , {chr(data[2])} \n")
             data  = data[1:]
 
             datapeices = []
@@ -61,13 +85,78 @@ def get_peers():
 
             for x in range(len(datapeices)):
                 if datapeices[x] == b'nodes':
-                    print(datapeices[x+1],"\n \n \n")
                     nodes = datapeices[x+1]
                     for i in range(0,len(nodes),26):
                         nodeid,ip_raw,port = struct.unpack("!20s4sH" , nodes[i:i+26])
                         ip = socket.inet_ntoa(ip_raw)
-                        print(f"{ip}:{port}")
+                        tr.append((ip,port))
+                        peer_ipport.append((ip,port))
+                if datapeices[x] == b'values':
+                    clients = datapeices[x+1]
+                    for i in range(0,len(clients) - 5,6):
+                        print("CLIENT FOUND WEE WOO ")
+                        ipr,port = struct.unpack("!4sH",clients[i:i+6])
+                        ip = socket.inet_ntoa(ipr)
+                        cl.append((ip,port))
+
+            sock.close()
+            return tr , datapeices , data ,cl
 
         except Exception as e:
-            print(e)
+            print((str(e)+"\n") if str(e) != "timed out" else "" , end= "")
+        return [] , [] , [] , []
+        
+
+
+ud = []
+udp = []
+def get_peers():
+    peer_ipport = []
+    clients = []
+    searched = 0
+    for i in to_search_for_vals:
+        tr,q,w,cl = get_values_or_something(peer_ipport,i[0],i[1])
+        clients.extend(cl)
+        ud.append(w)
+        udp.append(q)
+        for trv in tr:
+            insearch = False
+            for x in to_search_for_vals:
+                if trv[0] == x[0]:
+                    insearch = True
+            if not insearch:
+                to_search_for_vals.append(trv)
+        searched +=1
+        if searched >300:
+            break
+
+    with open("tempout.txt","w") as file:
+        file.write(str(ud))
+    with open("tempoutp.txt" , "w") as file:
+        file.write(str(udp))
+
+    print(clients)
+
+    rval = None
+    for x in clients:
+        if rval:
+            break
+        try :
+            with socket.create_connection((x[0] , x[1]) , timeout=1) as link:
+
+                query1 = b"\x13" + b"BitTorrent protocol" + b"\x00\x00\x00\x00\x10\x00\x00\x00" + infohash_placeholder + nodeid
+
+                link.sendall(query1)
+
+                query2 = b"\x14" + b"\x00" + b"d1:md11:ut_metadatai1eee"
+                len_prefix = len(query2).to_bytes(4,'big')
+                query2 = len_prefix+query2
+
+                link.sendall(query2)
+
+                recv = link.recv(1024)
+                print(recv)
+        except Exception as e:
+            print("Error :",e)
+
 get_peers()
