@@ -47,6 +47,7 @@ import os
 import struct
 from concurrent.futures import ThreadPoolExecutor
 import threading
+import time
 
 avail_node_find_url = ["router.bittorrent.com" , "dht.transmissionbt.com" , "router.utorrent.com"]
 selected_node_find_url = "router.bittorrent.com"
@@ -59,58 +60,76 @@ placehodler_query = b"d1:ad2:id20:"+nodeid+b"9:info_hash20:"+infohash_placeholde
 to_search_for_vals = [("router.bittorrent.com","6881")]
 
 multithreadding_batch_size = 8
+per_req_batch_size = 32
 
 max_depth = 1500
-def get_values_or_something(peer_ipport,ip,port,output_list):
+def get_values_or_something(peer_ipport,ipportlist,output_list):
     with socket.socket(socket.AF_INET , socket.SOCK_DGRAM) as sock:
         sock.settimeout(1)
-        tr = []
-        cl = []
+        
+        d_recv_list = []
         try:
-            sock.sendto(placehodler_query , (ip , int(port)))
-            data , serveraddr = sock.recvfrom(4096)
-            #print(f"Resp from {serveraddr} : {data} , {chr(data[2])} \n")
-            data  = data[1:]
+            for ip,port in ipportlist:
+                sock.sendto(placehodler_query , (ip , int(port)))
 
-            datapeices = []
-            luseddigit = -1
-            for i in range(0,len(data)):
-                if str(chr(data[i])) == ":" and chr(data[i-1]).isdigit():
-                    blen = ""
-                    x = i-1
-                    while  x >=0 and chr(data[x]).isdigit() and luseddigit <= x:
-                        x -= 1
-                    tds = data[x+1:i]
-                    for y in tds:
-                        blen += chr(y)
-                    if blen != "":
-                        dp = (data[i+1:i+int(blen)+1])
-                        luseddigit = i+int(blen)+1
-                        datapeices.append(dp)
+            timeout = time.monotonic()+ 3.0
 
-            for x in range(len(datapeices)):
-                if datapeices[x] == b'nodes':
-                    nodes = datapeices[x+1]
-                    for i in range(0,len(nodes),26):
-                        rnodeid,ip_raw,port = struct.unpack("!20s4sH" , nodes[i:i+26])
-                        ip = socket.inet_ntoa(ip_raw)
-                        tr.append((ip,port))
-                        peer_ipport.append((ip,port))
-                if datapeices[x] == b'values':
-                    clients = datapeices[x+1]
-                    for i in range(0,len(clients) - 5,6):
-                        #print("CLIENT FOUND WEE WOO ")
-                        ipr,port = struct.unpack("!4sH",clients[i:i+6])
-                        ip = socket.inet_ntoa(ipr)
-                        cl.append((ip,port))
+            while True:
+                left = timeout - time.monotonic()
+                if left < 0:
+                    break
+                try:
+                    d , serveraddr = sock.recvfrom(4096)
+                    d_recv_list.append(d)
+                except socket.timeout:
+                    break
+                except Exception as e:
+                    print(e)
 
             sock.close()
-            output_list.append([tr,datapeices,data,cl])
-            return [tr , datapeices , data ,cl]
+            for data in d_recv_list:
+                tr = []
+                cl = []
+                data  = data[1:]
+
+                datapeices = []
+                luseddigit = -1
+                for i in range(0,len(data)):
+                    if str(chr(data[i])) == ":" and chr(data[i-1]).isdigit():
+                        blen = ""
+                        x = i-1
+                        while  x >=0 and chr(data[x]).isdigit() and luseddigit <= x:
+                            x -= 1
+                        tds = data[x+1:i]
+                        for y in tds:
+                            blen += chr(y)
+                        if blen != "":
+                            dp = (data[i+1:i+int(blen)+1])
+                            luseddigit = i+int(blen)+1
+                            datapeices.append(dp)
+
+                for x in range(len(datapeices)):
+                    if datapeices[x] == b'nodes':
+                        nodes = datapeices[x+1]
+                        for i in range(0,len(nodes),26):
+                            rnodeid,ip_raw,port = struct.unpack("!20s4sH" , nodes[i:i+26])
+                            ip = socket.inet_ntoa(ip_raw)
+                            tr.append((ip,port))
+                            peer_ipport.append((ip,port))
+                    if datapeices[x] == b'values':
+                        clients = datapeices[x+1]
+                        for i in range(0,len(clients) - 5,6):
+                            #print("CLIENT FOUND WEE WOO ")
+                            ipr,port = struct.unpack("!4sH",clients[i:i+6])
+                            ip = socket.inet_ntoa(ipr)
+                            cl.append((ip,port))
+
+                
+                output_list.append([tr,datapeices,data,cl])
+
 
         except Exception as e:
             print((str(e)+"\n") if str(e) != "timed out" else "" , end= "")
-        output_list.append([[],[],[],[]])
         return [[] , [] , [] , []]
         
 
@@ -124,16 +143,19 @@ def get_peers():
 
     i = 0
     while i <= len(to_search_for_vals)-1:
+        batch_size_current = per_req_batch_size if (multithreadding_batch_size * per_req_batch_size ) < len(to_search_for_vals) else 1
         optl = []
         cv = to_search_for_vals[i]
         threads = {}
 
-        for thread_no in range(multithreadding_batch_size):
+        for thread_no in range(multithreadding_batch_size if multithreadding_batch_size < len(to_search_for_vals) else len(to_search_for_vals)):
             try:
-                cvn = to_search_for_vals[i+thread_no]
+                cvn = to_search_for_vals[i:i+batch_size_current]
+                i += batch_size_current
             except Exception as e:
-                cvn = cv
-            threads[thread_no] = threading.Thread(target=get_values_or_something , args=(peer_ipport,cvn[0],cvn[1],optl))
+                cvn = [cv]
+                i +=1
+            threads[thread_no] = threading.Thread(target=get_values_or_something , args=(peer_ipport,cvn,optl))
             threads[thread_no].start()
 
 
@@ -158,7 +180,6 @@ def get_peers():
         print(f"\r\033[K Searched [{i-1}/{max_depth}] nodes . Found : {str(len(clients))} clients ", end="",flush=True)
         if i > max_depth:
             break
-        i += multithreadding_batch_size
 
     with open("tempout.txt","w") as file:
         file.write(str(ud))
@@ -173,14 +194,17 @@ def get_peers():
         if rval:
             break
         try :
-            with socket.create_connection((x[0] , x[1]) , timeout=3) as link:
+            with socket.create_connection((x[0] , x[1]) , timeout=1) as link:
 
                 #Bit Torrent Handshake
                 query1 = b"\x13" + b"BitTorrent protocol" + b"\x00\x00\x00\x00\x10\x00\x00\x00" + infohash_placeholder + nodeid
 
                 link.sendall(query1)
 
+                Bittorrent_Handshake = link.recv(1024)
+                print( "Bittorrent handshake Answer "+str(Bittorrent_Handshake) + "\n \n \n \n")
                 #Bep 10 
+
                 query2 = b"\x14" + b"\x00" + b"d1:md11:ut_metadatai1eee"
 
                 len_prefix = len(query2).to_bytes(4,'big')
@@ -188,8 +212,9 @@ def get_peers():
 
                 link.sendall(query2)
 
-                recv = link.recv(1024)
-                print(recv)
+                BEP10_ans = link.recv(1024)
+                print(link.recv(1024))
+                print(BEP10_ans)
         except Exception as e:
             print("Error :",e)
 
