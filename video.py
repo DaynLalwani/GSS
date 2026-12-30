@@ -45,18 +45,23 @@ import asyncio
 import socket
 import os
 import struct
+from concurrent.futures import ThreadPoolExecutor
+import threading
 
 avail_node_find_url = ["router.bittorrent.com" , "dht.transmissionbt.com" , "router.utorrent.com"]
 selected_node_find_url = "router.bittorrent.com"
 selected_node_find_port = "6881"
 nodeid = os.urandom(20) 
-infohash_placeholder = bytes.fromhex("b947c37d9e20207195125a32009949010edea3b0") #Spooderman ihink
+infohash_placeholder = bytes.fromhex("def7006974f228ca39c44c806a0fb839a0469c97") #Linux iso :)
+
 placehodler_query = b"d1:ad2:id20:"+nodeid+b"9:info_hash20:"+infohash_placeholder+b"e1:q9:get_peers1:t2:t11:y1:qe"
 
 to_search_for_vals = [("router.bittorrent.com","6881")]
 
+multithreadding_batch_size = 8
 
-def get_values_or_something(peer_ipport,ip,port):
+max_depth = 1500
+def get_values_or_something(peer_ipport,ip,port,output_list):
     with socket.socket(socket.AF_INET , socket.SOCK_DGRAM) as sock:
         sock.settimeout(1)
         tr = []
@@ -87,24 +92,26 @@ def get_values_or_something(peer_ipport,ip,port):
                 if datapeices[x] == b'nodes':
                     nodes = datapeices[x+1]
                     for i in range(0,len(nodes),26):
-                        nodeid,ip_raw,port = struct.unpack("!20s4sH" , nodes[i:i+26])
+                        rnodeid,ip_raw,port = struct.unpack("!20s4sH" , nodes[i:i+26])
                         ip = socket.inet_ntoa(ip_raw)
                         tr.append((ip,port))
                         peer_ipport.append((ip,port))
                 if datapeices[x] == b'values':
                     clients = datapeices[x+1]
                     for i in range(0,len(clients) - 5,6):
-                        print("CLIENT FOUND WEE WOO ")
+                        #print("CLIENT FOUND WEE WOO ")
                         ipr,port = struct.unpack("!4sH",clients[i:i+6])
                         ip = socket.inet_ntoa(ipr)
                         cl.append((ip,port))
 
             sock.close()
-            return tr , datapeices , data ,cl
+            output_list.append([tr,datapeices,data,cl])
+            return [tr , datapeices , data ,cl]
 
         except Exception as e:
             print((str(e)+"\n") if str(e) != "timed out" else "" , end= "")
-        return [] , [] , [] , []
+        output_list.append([[],[],[],[]])
+        return [[] , [] , [] , []]
         
 
 
@@ -114,21 +121,44 @@ def get_peers():
     peer_ipport = []
     clients = []
     searched = 0
-    for i in to_search_for_vals:
-        tr,q,w,cl = get_values_or_something(peer_ipport,i[0],i[1])
-        clients.extend(cl)
-        ud.append(w)
-        udp.append(q)
-        for trv in tr:
-            insearch = False
-            for x in to_search_for_vals:
-                if trv[0] == x[0]:
-                    insearch = True
-            if not insearch:
-                to_search_for_vals.append(trv)
-        searched +=1
-        if searched >300:
+
+    i = 0
+    while i <= len(to_search_for_vals)-1:
+        optl = []
+        cv = to_search_for_vals[i]
+        threads = {}
+
+        for thread_no in range(multithreadding_batch_size):
+            try:
+                cvn = to_search_for_vals[i+thread_no]
+            except Exception as e:
+                cvn = cv
+            threads[thread_no] = threading.Thread(target=get_values_or_something , args=(peer_ipport,cvn[0],cvn[1],optl))
+            threads[thread_no].start()
+
+
+        for th in threads:
+            threads[th].join()
+
+        #opt = get_values_or_something(peer_ipport,i[0],i[1])
+        for opt in optl:
+            tr,q,w,cl = opt[0] , opt[1] , opt[2] , opt[3]
+            clients.extend(cl)
+            ud.append(w)
+            udp.append(q)
+            for trv in tr:
+                insearch = False
+                for x in to_search_for_vals:
+                    if trv[0] == x[0]:
+                        insearch = True
+                if not insearch:
+                    to_search_for_vals.append(trv)
+                searched +=1
+        
+        print(f"\r\033[K Searched [{i-1}/{max_depth}] nodes . Found : {str(len(clients))} clients ", end="",flush=True)
+        if i > max_depth:
             break
+        i += multithreadding_batch_size
 
     with open("tempout.txt","w") as file:
         file.write(str(ud))
@@ -136,19 +166,23 @@ def get_peers():
         file.write(str(udp))
 
     print(clients)
+    print("\n \n \n FOUND PEERS : ",len(clients))
 
     rval = None
     for x in clients:
         if rval:
             break
         try :
-            with socket.create_connection((x[0] , x[1]) , timeout=1) as link:
+            with socket.create_connection((x[0] , x[1]) , timeout=3) as link:
 
+                #Bit Torrent Handshake
                 query1 = b"\x13" + b"BitTorrent protocol" + b"\x00\x00\x00\x00\x10\x00\x00\x00" + infohash_placeholder + nodeid
 
                 link.sendall(query1)
 
+                #Bep 10 
                 query2 = b"\x14" + b"\x00" + b"d1:md11:ut_metadatai1eee"
+
                 len_prefix = len(query2).to_bytes(4,'big')
                 query2 = len_prefix+query2
 

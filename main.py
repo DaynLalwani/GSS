@@ -230,18 +230,25 @@ class Streams(Screen):
         
         self.ids.SL.clear_widgets()
         for x in Current_Streams:
+            trackers = 0
             info_type  = str(x["name"]).removeprefix("Torrentio\n")
             steamname = str(x["title"])
-            magnet_link = "magnet:?xt=urn:btih:"+x["infoHash"]
-
+            magnet_link = x["infoHash"]
+            try:
+                trackers = len(x['sources'])
+                sources = x['sources']
+                print(trackers)
+            except Exception as e:
+                print("no trackers")
             stream = CBoxLayout(orientation = "horizontal",size_hint = (1,None), spacing = dp(10))
-            steamname = steamname.replace("👤" , "\n Seeds : ")
-            steamname = steamname.replace("💾" , "\n Size : ")
-            steamname = steamname.replace("⚙️" , "\n Type : ")
+            steamname = steamname.replace("👤" , "\n    Seeds : ")
+            steamname = steamname.replace("💾" , "\n    Size : ")
+            steamname = steamname.replace("⚙️" , "\n    Type : ")
             Stream_Text = Label(
-                text = steamname,
+                text = f"[b]{info_type} :[/b]"+steamname + (f"\n    Trackers : {trackers}"),
+                markup = True,
                 color = (0.75,0.75,0.75,0.9),
-                font_name = "NotoSans.ttf",
+                #font_name = "NotoSans.ttf",
                 font_size = "14sp",
                 halign = "left",
                 valign = "middle",
@@ -266,6 +273,7 @@ class Streams(Screen):
 
                 rect = RoundedRectangle(pos = btn.pos , size = btn.size , radius = [dp(20)])
 
+            btn.bind(on_press = lambda mg = x["infoHash"],sn = steamname : print(x["infoHash"]," : ",sn))
             btn.bind(pos = lambda i,v ,r=rect: setattr(r,"pos",v))
             btn.bind(size = lambda i,v ,r=rect: setattr(r , "size" , v))
             
