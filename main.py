@@ -237,9 +237,8 @@ class Streams(Screen):
             try:
                 trackers = len(x['sources'])
                 sources = x['sources']
-                print(trackers)
             except Exception as e:
-                print("no trackers")
+                print()
             stream = CBoxLayout(orientation = "horizontal",size_hint = (1,None), spacing = dp(10))
             steamname = steamname.replace("👤" , "\n    Seeds : ")
             steamname = steamname.replace("💾" , "\n    Size : ")

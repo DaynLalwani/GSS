@@ -62,14 +62,14 @@ to_search_for_vals = [("router.bittorrent.com","6881")]
 multithreadding_batch_size = 8
 per_req_batch_size = 32
 
-max_depth = 1500
+max_depth = 5000
 def get_values_or_something(peer_ipport,ipportlist,output_list):
     with socket.socket(socket.AF_INET , socket.SOCK_DGRAM) as sock:
         sock.settimeout(1)
         
         d_recv_list = []
         try:
-            for ip,port in ipportlist:
+            for ip,port in ipportlist:  
                 sock.sendto(placehodler_query , (ip , int(port)))
 
             timeout = time.monotonic()+ 3.0
@@ -127,7 +127,7 @@ def get_values_or_something(peer_ipport,ipportlist,output_list):
                 
                 output_list.append([tr,datapeices,data,cl])
 
-
+        
         except Exception as e:
             print((str(e)+"\n") if str(e) != "timed out" else "" , end= "")
         return [[] , [] , [] , []]
@@ -194,27 +194,76 @@ def get_peers():
         if rval:
             break
         try :
-            with socket.create_connection((x[0] , x[1]) , timeout=1) as link:
+            with socket.create_connection((x[0] , x[1]) , timeout=2) as link:
 
+                def recv_all(sock,chunk_size = 4096):
+                    data = bytearray()
+                    while True:
+                        try:
+                            chunk = sock.recv(chunk_size)
+                            if not chunk:
+                               break
+                            data.extend(chunk)
+                        except socket.timeout :
+                            break
+                    return (bytes(data)) 
+
+
+                def extract_BEP10_part(data) -> dict:
+                    try :
+                        import bencodepy
+                        bittorrent_offset = 68
+                        woheader = data[bittorrent_offset:]
+                        length_of_thing = woheader[:4]
+                        len_payload = 0
+                        len_payload += int(length_of_thing[0]) * (256**3)
+                        len_payload += int(length_of_thing[1]) * (256**2)
+                        len_payload += int(length_of_thing[2]) * (256**1)
+                        len_payload += int(length_of_thing[3]) 
+                        cont = woheader[4:len_payload+4]
+                        content = bencodepy.decode(cont[2:])
+
+                        size = int(content[b"metadata_size"])
+                        ut_metadata = content[b'm'][b'ut_metadata']
+                        return size,ut_metadata
+                        print("CONTENT -------------- \n " , content , "\n ----------------------" )
+                        
+                    except Exception as e:
+                        print("Bencode decode error : ",e)
+                        return
+                    
                 #Bit Torrent Handshake
-                query1 = b"\x13" + b"BitTorrent protocol" + b"\x00\x00\x00\x00\x10\x00\x00\x00" + infohash_placeholder + nodeid
+                query1 = b"\x13" + b"BitTorrent protocol" + b"\x00\x00\x00\x00\x00\x10\x00\x00" + infohash_placeholder + nodeid
 
                 link.sendall(query1)
+                
+                Bittorrent_Handshake = recv_all(link)
+                if not Bittorrent_Handshake:
+                    continue
 
-                Bittorrent_Handshake = link.recv(1024)
-                print( "Bittorrent handshake Answer "+str(Bittorrent_Handshake) + "\n \n \n \n")
-                #Bep 10 
+                size_metadata  , ut_metadata = extract_BEP10_part(Bittorrent_Handshake)
 
-                query2 = b"\x14" + b"\x00" + b"d1:md11:ut_metadatai1eee"
+                if not size_metadata or not ut_metadata:
+                    continue
 
-                len_prefix = len(query2).to_bytes(4,'big')
-                query2 = len_prefix+query2
+                def get_torrent_file_part(size_metadata , ut_metadata , piece , link):
+                    payload = ((f"d8:msg_typei0e5:piecei{piece}ee").encode("ascii"))
+                    header = struct.pack("!IBB" , 2+ len(payload) , 20 , ut_metadata)
+                    link.sendall((header+payload))
 
-                link.sendall(query2)
+                pices_req = size_metadata/16384
+                if pices_req > (pices_req//1):
+                    pices_req =int( pices_req//1 + 1.0)
 
-                BEP10_ans = link.recv(1024)
-                print(link.recv(1024))
-                print(BEP10_ans)
+                print("-----------------------------.torrent file---------------------")
+                for pcno in range(0,pices_req):
+                    get_torrent_file_part(size_metadata,ut_metadata,pcno,link)
+                    print(link.recv(17000))
+
+                break
+                
+        except socket.timeout:
+            continue
         except Exception as e:
             print("Error :",e)
 
